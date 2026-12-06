@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: king-sports-panel
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASS
+        sync: false
+      - key: CRICAPI_KEY
+        sync: false
+      - key: FOOTBALL_KEY
+        sync: false
+      - key: TENNIS_KEY
+        sync: false

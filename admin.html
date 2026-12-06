@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KING 👑 Admin</title>
+<style>body{margin:0;background:#05070d;color:#eef2ff;font:15px system-ui,sans-serif;padding:16px;max-width:760px;margin:auto}h1{color:#f5c518}h2{color:#f5c518;font-size:14px;letter-spacing:.1em;margin-top:24px}
+input,button{background:#0b1630;border:1px solid #223869;color:#eef2ff;border-radius:10px;padding:10px;margin:4px 0;font-size:15px}input{width:100%}button{cursor:pointer;background:linear-gradient(135deg,#f5c518,#d4a017);color:#111;font-weight:700;border:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #1d3162;padding:6px 0}.row button{padding:6px 10px}#err{color:#f87171}a{color:#f5c518}</style></head><body>
+<h1>👑 KING SPORTS PANEL · Admin</h1><div id="err"></div>
+<div id="login"><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><button onclick="login()">Sign in</button></div>
+<div id="app" hidden>
+<button onclick="out()">Sign out</button> <button onclick="refresh()">Refresh data now</button>
+<h2>Data sources</h2><div id="prov"></div><p style="color:#94a3c8;font-size:13px">API keys are set on the server (.env), never in this page. Free plans have daily limits: keep cricket and tennis polling at 900s or more.</p>
+<h2>Settings</h2>
+<label>Poll seconds · cricket</label><input id="poll_cricket" type="number" min="15"><label>football</label><input id="poll_football" type="number" min="15"><label>tennis</label><input id="poll_tennis" type="number" min="15">
+<label>Banner (English)</label><input id="banner_en"><label>Banner (اردو)</label><input id="banner_ur" dir="rtl"><button onclick="save()">Save settings</button>
+<h2>News</h2><input id="ne" placeholder="Title (English)"><input id="nu" placeholder="عنوان (اردو)" dir="rtl"><input id="nl" placeholder="Link (https://…, optional)"><button onclick="addNews()">Add news</button><div id="news"></div>
+<h2>Matches (hide/show)</h2><div id="matches"></div></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(m,u,b)=>{const r=await fetch("/api/admin/"+u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j};
+const show=e=>$("err").textContent=e.message||"";
+async function login(){try{await api("POST","login",{user:$("u").value,pass:$("p").value});show({});init()}catch(e){show(e)}}
+async function out(){await api("POST","logout");location.reload()}
+async function init(){try{const s=await api("GET","state");$("login").hidden=true;$("app").hidden=false;
+ for(const k in s.settings)$(k).value=s.settings[k];
+ $("prov").innerHTML=["cricket","football","tennis"].map(k=>{const p=s.providers[k]||{};return `<div class="row"><b>${k}</b><span>${s.keys[k]?"key ✓ · ":"no key · "}${p.ok?"OK · "+p.count+" matches":esc(p.msg||"waiting")}</span></div>`}).join("");
+ $("news").innerHTML=s.news.map(n=>`<div class="row"><span>${esc(n.title_en)}</span><button onclick="delNews(${n.id})">Delete</button></div>`).join("");
+ $("matches").innerHTML=s.matches.map(m=>`<div class="row"><span>${esc(m.sport)} · ${esc(m.home)} v ${esc(m.away)} (${esc(m.status)})</span><button data-id="${esc(m.id)}" data-h="${m.hidden?0:1}">${m.hidden?"Show":"Hide"}</button></div>`).join("");
+ document.querySelectorAll("#matches button").forEach(b=>b.onclick=async()=>{await api("POST","hide",{id:b.dataset.id,hidden:b.dataset.h=="1"});init()})}catch{}}
+async function save(){try{const b={};["poll_cricket","poll_football","poll_tennis","banner_en","banner_ur"].forEach(k=>b[k]=$(k).value);await api("PUT","settings",b);show({message:"Saved"})}catch(e){show(e)}}
+async function addNews(){try{await api("POST","news",{title_en:$("ne").value,title_ur:$("nu").value,url:$("nl").value});$("ne").value=$("nu").value=$("nl").value="";init()}catch(e){show(e)}}
+async function delNews(id){await api("DELETE","news/"+id);init()}
+async function refresh(){try{await api("POST","refresh");init()}catch(e){show(e)}}
+init();
+</script></body></html>
